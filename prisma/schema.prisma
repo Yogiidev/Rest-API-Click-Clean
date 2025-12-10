@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  user
+  kurir
+  admin
+}
+
+enum StatusPembayaran {
+  belum
+  selesai
+}
+
+model User {
+  user_id        Int       @id @default(autoincrement())
+  username       String    @unique
+  email          String    @unique
+  phone          String?
+  password       String
+  role           Role      @default(user)
+  kode_otp       String?
+  otp_expired_at DateTime?
+  otp_verified   Boolean   @default(false)
+  created_at     DateTime  @default(now())
+
+  alamat        Alamat[]
+  pesananUser   Pesanan[] @relation("UserPesanan")
+  pesananKurir  Pesanan[] @relation("KurirPesanan")
+  promoDikelola Promo[]   @relation("AdminPromo")
+}
+
+model Alamat {
+  alamat_id      Int     @id @default(autoincrement())
+  user_id        Int
+  alamat_lengkap String
+  is_default     Boolean @default(false)
+
+  user User @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
+}
+
+model Promo {
+  promo_id     Int      @id @default(autoincrement())
+  kode_promo   String   @unique
+  deskripsi    String?
+  tipe_diskon  String
+  nilai_diskon Decimal  @db.Decimal(10, 2)
+  minimal_kg   Decimal  @db.Decimal(10, 2)
+  aktif_dari   DateTime
+  aktif_sampai DateTime
+  status       Boolean  @default(true)
+  admin_id     Int?
+
+  admin   User?    @relation("AdminPromo", fields: [admin_id], references: [user_id])
+  pesanan Pesanan[]
+
+  @@index([admin_id])
+}
+
+model Layanan {
+  layanan_id    Int     @id @default(autoincrement())
+  nama_layanan  String
+  harga_per_kg  Decimal @db.Decimal(10, 2)
+  estimasi_hari Int
+
+  pesanan Pesanan[]
+}
+
+model Waktu_Jemput {
+  waktu_id Int    @id @default(autoincrement())
+  waktu    String
+
+  pesanan Pesanan[]
+}
+
+model Metode_Pembayaran {
+  metode_id Int    @id @default(autoincrement())
+  nama      String
+
+  pesanan Pesanan[]
+}
+
+model Pesanan {
+  pesanan_id        Int               @id @default(autoincrement())
+  user_id           Int
+  alamat            String
+  layanan_id        Int
+  waktu_id          Int?
+  kurir_id          Int?
+  promo_id          Int?
+  status_pesanan    Int
+  status_pembayaran StatusPembayaran  @default(belum)
+
+  metode_id   Int?
+  total_kg    Decimal?  @db.Decimal(10, 2)
+  total_harga Decimal?  @db.Decimal(10, 2)
+  catatan     String?
+  dibuat_pada DateTime  @default(now())
+
+  user    User               @relation("UserPesanan", fields: [user_id], references: [user_id])
+  layanan Layanan            @relation(fields: [layanan_id], references: [layanan_id])
+  kurir   User?              @relation("KurirPesanan", fields: [kurir_id], references: [user_id])
+  promo   Promo?             @relation(fields: [promo_id], references: [promo_id])
+  waktu   Waktu_Jemput?      @relation(fields: [waktu_id], references: [waktu_id])
+  metode  Metode_Pembayaran? @relation(fields: [metode_id], references: [metode_id])
+
+  @@index([user_id])
+  @@index([layanan_id])
+  @@index([kurir_id])
+  @@index([promo_id])
+  @@index([waktu_id])
+  @@index([metode_id])
+}

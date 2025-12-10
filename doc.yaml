@@ -1,0 +1,210 @@
+openapi: 3.0.0
+info:
+  title: Laundry API
+  description: >
+    API Backend untuk Aplikasi Laundry — dibuat dengan Express.js + Prisma + MySQL.  
+    Mendukung autentikasi, layanan, pemesanan, promo, dan integrasi Flutter.
+  version: 1.0.1
+  contact:
+    name: Tim Developer Laundry
+    email: support@laundryapp.com
+
+servers:
+  - url: http://localhost:3000/api
+    description: Server Lokal (Development)
+
+tags:
+  - name: Auth
+    description: Endpoint autentikasi pengguna
+  - name: User
+    description: Endpoint data pengguna
+  - name: Order
+    description: Endpoint data pesanan pengguna
+  - name: Dashboard
+    description: Endpoint ringkasan dashboard
+  - name: Services
+    description: Endpoint jenis layanan laundry
+  - name: Pickup
+    description: Endpoint waktu penjemputan laundry
+  - name: Payment
+    description: Endpoint metode pembayaran
+  - name: Promo
+    description: Endpoint promo & validasi promo
+
+
+paths:
+  # AUTH
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrasi pengguna baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string, example: juragan }
+                email: { type: string, example: yogi@gmail.com }
+                password: { type: string, example: "123456" }
+                phone: { type: string, example: "08123456789" }
+                role: { type: string, example: user }
+      responses:
+        "201": { description: Registrasi berhasil }
+        "400": { description: Username atau email sudah digunakan }
+        "500": { description: Terjadi kesalahan server }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login pengguna
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string, example: juragan }
+                password: { type: string, example: "123456" }
+      responses:
+        "200": { description: Login berhasil }
+        "401": { description: Password salah }
+        "404": { description: User tidak ditemukan }
+        "500": { description: Terjadi kesalahan server }
+
+  # USER
+  /user/profile:
+    get:
+      tags: [User]
+      summary: Ambil profil pengguna login
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Data profil berhasil diambil }
+        "401": { description: Token tidak ditemukan }
+        "403": { description: Token tidak valid }
+        "500": { description: Terjadi kesalahan server }
+
+  # ORDER (GET RIWAYAT)
+  /order:
+    get:
+      tags: [Order]
+      summary: Ambil daftar pesanan pengguna login
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Daftar pesanan berhasil diambil }
+        "401": { description: Token tidak ditemukan }
+        "403": { description: Token tidak valid }
+        "500": { description: Server error }
+
+  # SERVICES
+  /services:
+    get:
+      tags: [Services]
+      summary: Ambil daftar jenis layanan laundry
+      responses:
+        "200":
+          description: Daftar layanan berhasil diambil
+
+  # PICKUP TIMES
+  /pickup-times:
+    get:
+      tags: [Pickup]
+      summary: Ambil daftar waktu jemput
+      responses:
+        "200":
+          description: Daftar waktu jemput berhasil diambil
+
+  # PAYMENT METHOD
+  /payment-methods:
+    get:
+      tags: [Payment]
+      summary: Ambil daftar metode pembayaran
+      responses:
+        "200":
+          description: Daftar metode berhasil diambil
+
+  # PROMO
+  /promo/validate:
+    post:
+      tags: [Promo]
+      summary: Validasi kode promo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kode:
+                  type: string
+                  example: DISKON10
+      responses:
+        "200": { description: Promo valid }
+        "400": { description: Promo tidak valid }
+        "500": { description: Server error }
+
+  # ==============================
+  # ORDER → POST PESANAN
+  # ==============================
+  /orders:
+    post:
+      tags: [Order]
+      summary: Submit pesanan baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user_id
+                - alamat_id
+                - layanan_id
+                - waktu_id
+                - metode_id
+                - total_kg
+              properties:
+                user_id: 
+                  type: integer
+                  example: 1
+                alamat_id:
+                  type: integer
+                  example: 3
+                layanan_id:
+                  type: integer
+                  example: 2
+                kurir_id:
+                  type: integer
+                  example: 5
+                promo_id:
+                  type: integer
+                  example: 1
+                waktu_id:
+                  type: integer
+                  example: 7
+                metode_id:
+                  type: integer
+                  example: 4
+                total_kg:
+                  type: number
+                  example: 4.5
+                total_harga:
+                  type: number
+                  example: 25000
+                catatan:
+                  type: string
+                  example: "Tolong dijemput cepat"
+      responses:
+        "201": { description: Pesanan berhasil dibuat }
+        "400": { description: Data tidak lengkap }
+        "500": { description: Server error }
+
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
